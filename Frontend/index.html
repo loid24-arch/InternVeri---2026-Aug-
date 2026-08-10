@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internveri</title>
+</head>
+<body>
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="home.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="brand">
+            <a href="index.html">
+                <img src="./images/int logo.jpg" alt="Internship logo" class="brand-logo">
+                <span class="brand-name">Internship</span>
+            </a>
+        </div>
+        <nav class="nav">
+            <a href="index.html" class="nav-link">Home</a>
+            <a href="about.html" class="nav-link">About</a>
+            <a href="contact.html" class="nav-link">Contact</a>
+        </nav>
+        <button class="nav-toggle" aria-label="Toggle navigation">☰</button>
+    </header>
+    <main class="content">
+        <section class="hero">
+            <h1>Welcome to the Internship Platform</h1>
+            <p>Find opportunities, apply, and grow your career.</p>
+        </section>
+
+        <section id="login" class="form-card">
+            <div class="role-switch">
+                <button type="button" class="role-toggle" data-role="student" aria-pressed="true">
+                    <span>Student/Mentor</span>
+                    
+                </button>
+            </div>
+
+            <div class="role-panels">
+                <div class="role-panel active" data-role="student">
+                    <h2>Student Login</h2>
+                    <p>Access your applications, deadlines, and internship status.</p>
+                </div>
+
+                <div class="role-panel" data-role="mentor">
+                    <h2>Mentor Login</h2>
+                    <p>Manage student assignments and guide internships with ease.</p>
+                </div>
+            </div>
+
+            <form class="login-form" action="#" method="post">
+                <label for="role-email">Email</label>
+                <input id="role-email" name="role-email" type="email" placeholder="you@example.com" required>
+
+                <label for="role-password">Password</label>
+                <input id="role-password" name="role-password" type="password" placeholder="********" required>
+
+                <button type="submit" class="btn-primary">Sign In</button>
+                <p class="signup-link">New here? <a href="#">Create an account</a></p>
+            </form>
+        </section>
+    </main>
+    <script>
+        // Mobile nav toggle and login role switch
+        document.addEventListener('DOMContentLoaded', function(){
+            var toggle = document.querySelector('.nav-toggle');
+            var nav = document.querySelector('.nav');
+            if(toggle && nav){
+                toggle.addEventListener('click', function(){
+                    nav.classList.toggle('active');
+                });
+            }
+
+            var toggle = document.querySelector('.role-toggle');
+            var panels = document.querySelectorAll('.role-panel');
+            if(toggle){
+                toggle.addEventListener('click', function(){
+                    var current = toggle.getAttribute('data-role');
+                    var next = current === 'student' ? 'mentor' : 'student';
+                    toggle.setAttribute('data-role', next);
+                    toggle.setAttribute('aria-pressed', next === 'mentor');
+                    panels.forEach(function(panel){
+                        panel.classList.toggle('active', panel.getAttribute('data-role') === next);
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>
+</body>
+</html>
