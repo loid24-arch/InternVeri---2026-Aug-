@@ -11,6 +11,7 @@ function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
 
   const toggleNav = () => {
     setNavOpen((value) => !value)
@@ -47,11 +48,15 @@ function App() {
       }
 
       if (response.ok) {
+<<<<<<< HEAD
         setMessage(data?.message || 'Login successful')
         const nextRole = (data?.role || role).toLowerCase()
 
         setRole(nextRole)
         setEmail(data?.email || email)
+=======
+        setMessage(data.message || 'Login successful')
+>>>>>>> 6af0e64 (Update student login flow)
         setIsLoggedIn(true)
       } else {
         const messageFromResponse = data?.detail || data?.message
@@ -116,6 +121,7 @@ function App() {
     setMessage('')
   }
 
+<<<<<<< HEAD
   const handleLogout = () => {
     setIsLoggedIn(false)
     setEmail('')
@@ -132,6 +138,29 @@ function App() {
   if (isLoggedIn && role === 'mentor') {
     return <MentorDashboard email={email} onLogout={handleLogout} />
   }
+=======
+    if (isLoggedIn) {
+    return (
+      <div>
+        <h1>Student Dashboard</h1>
+
+        <p>Welcome, {email}!</p>
+
+        <button
+          onClick={() => {
+            setIsLoggedIn(false)
+            setEmail('')
+            setPassword('')
+            setMessage('')
+          }}
+        >
+          Logout
+        </button>
+      </div>
+    )
+  }
+     
+>>>>>>> 6af0e64 (Update student login flow)
 
   return (
     <>
