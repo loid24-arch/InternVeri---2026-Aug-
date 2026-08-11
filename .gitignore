@@ -1,1 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables / secrets
+.env
+
+# Node / Frontend
+node_modules/
+.next/
+dist/
+build/
+
+# PyCharm / IDE
+.idea/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+
 
