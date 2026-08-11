@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import StudentDashboard from './pages/StudentDashboard.jsx'
+import MentorDashboard from './pages/MentorDashboard.jsx'
 
 function App() {
   const [navOpen, setNavOpen] = useState(false)
   const [role, setRole] = useState('student')
   const [isRegister, setIsRegister] = useState(false)
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -25,7 +28,7 @@ function App() {
     setMessage('Logging in...')
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/login', {
+      const response = await fetch('/api/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -37,12 +40,25 @@ function App() {
         }),
       })
 
-      const data = await response.json()
+      let data = null
+      const contentType = response.headers.get('content-type')
+      if (contentType?.includes('application/json')) {
+        data = await response.json()
+      }
 
       if (response.ok) {
-        setMessage(data.message || 'Login successful')
+        setMessage(data?.message || 'Login successful')
+        const nextRole = (data?.role || role).toLowerCase()
+
+        setRole(nextRole)
+        setEmail(data?.email || email)
+        setIsLoggedIn(true)
       } else {
-        setMessage(data.detail || data.message || 'Login failed')
+        const messageFromResponse = data?.detail || data?.message
+        const statusMessage = response.status === 502
+          ? 'Cannot connect to backend. Start the API server at http://127.0.0.1:8000.'
+          : response.statusText
+        setMessage(messageFromResponse || statusMessage || 'Login failed')
       }
     } catch (error) {
       console.error(error)
@@ -55,7 +71,7 @@ function App() {
     setMessage('Creating account...')
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/register', {
+      const response = await fetch('/api/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -67,14 +83,22 @@ function App() {
         }),
       })
 
-      const data = await response.json()
+      let data = null
+      const contentType = response.headers.get('content-type')
+      if (contentType?.includes('application/json')) {
+        data = await response.json()
+      }
 
       if (response.ok) {
         setMessage('Registration successful! You can now login.')
         setIsRegister(false)
         setPassword('')
       } else {
-        setMessage(data.detail || data.message || 'Registration failed')
+        const messageFromResponse = data?.detail || data?.message
+        const statusMessage = response.status === 502
+          ? 'Cannot connect to backend. Start the API server at http://127.0.0.1:8000.'
+          : response.statusText
+        setMessage(messageFromResponse || statusMessage || 'Registration failed')
       }
     } catch (error) {
       console.error(error)
@@ -90,6 +114,23 @@ function App() {
   const openLogin = () => {
     setIsRegister(false)
     setMessage('')
+  }
+
+  const handleLogout = () => {
+    setIsLoggedIn(false)
+    setEmail('')
+    setPassword('')
+    setMessage('')
+    setIsRegister(false)
+    setRole('student')
+  }
+
+  if (isLoggedIn && role === 'student') {
+    return <StudentDashboard email={email} onLogout={handleLogout} />
+  }
+
+  if (isLoggedIn && role === 'mentor') {
+    return <MentorDashboard email={email} onLogout={handleLogout} />
   }
 
   return (
