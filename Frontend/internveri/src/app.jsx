@@ -11,7 +11,6 @@ function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
 
   const toggleNav = () => {
     setNavOpen((value) => !value)
@@ -43,27 +42,30 @@ function App() {
 
       let data = null
       const contentType = response.headers.get('content-type')
+
       if (contentType?.includes('application/json')) {
         data = await response.json()
       }
 
       if (response.ok) {
-<<<<<<< HEAD
         setMessage(data?.message || 'Login successful')
+
         const nextRole = (data?.role || role).toLowerCase()
 
         setRole(nextRole)
         setEmail(data?.email || email)
-=======
-        setMessage(data.message || 'Login successful')
->>>>>>> 6af0e64 (Update student login flow)
         setIsLoggedIn(true)
       } else {
         const messageFromResponse = data?.detail || data?.message
-        const statusMessage = response.status === 502
-          ? 'Cannot connect to backend. Start the API server at http://127.0.0.1:8000.'
-          : response.statusText
-        setMessage(messageFromResponse || statusMessage || 'Login failed')
+
+        const statusMessage =
+          response.status === 502
+            ? 'Cannot connect to backend. Start the API server at http://127.0.0.1:8000.'
+            : response.statusText
+
+        setMessage(
+          messageFromResponse || statusMessage || 'Login failed'
+        )
       }
     } catch (error) {
       console.error(error)
@@ -90,20 +92,31 @@ function App() {
 
       let data = null
       const contentType = response.headers.get('content-type')
+
       if (contentType?.includes('application/json')) {
         data = await response.json()
       }
 
       if (response.ok) {
-        setMessage('Registration successful! You can now login.')
+        setMessage(
+          'Registration successful! You can now login.'
+        )
+
         setIsRegister(false)
         setPassword('')
       } else {
         const messageFromResponse = data?.detail || data?.message
-        const statusMessage = response.status === 502
-          ? 'Cannot connect to backend. Start the API server at http://127.0.0.1:8000.'
-          : response.statusText
-        setMessage(messageFromResponse || statusMessage || 'Registration failed')
+
+        const statusMessage =
+          response.status === 502
+            ? 'Cannot connect to backend. Start the API server at http://127.0.0.1:8000.'
+            : response.statusText
+
+        setMessage(
+          messageFromResponse ||
+            statusMessage ||
+            'Registration failed'
+        )
       }
     } catch (error) {
       console.error(error)
@@ -121,7 +134,6 @@ function App() {
     setMessage('')
   }
 
-<<<<<<< HEAD
   const handleLogout = () => {
     setIsLoggedIn(false)
     setEmail('')
@@ -132,35 +144,22 @@ function App() {
   }
 
   if (isLoggedIn && role === 'student') {
-    return <StudentDashboard email={email} onLogout={handleLogout} />
+    return (
+      <StudentDashboard
+        email={email}
+        onLogout={handleLogout}
+      />
+    )
   }
 
   if (isLoggedIn && role === 'mentor') {
-    return <MentorDashboard email={email} onLogout={handleLogout} />
-  }
-=======
-    if (isLoggedIn) {
     return (
-      <div>
-        <h1>Student Dashboard</h1>
-
-        <p>Welcome, {email}!</p>
-
-        <button
-          onClick={() => {
-            setIsLoggedIn(false)
-            setEmail('')
-            setPassword('')
-            setMessage('')
-          }}
-        >
-          Logout
-        </button>
-      </div>
+      <MentorDashboard
+        email={email}
+        onLogout={handleLogout}
+      />
     )
   }
-     
->>>>>>> 6af0e64 (Update student login flow)
 
   return (
     <>
@@ -175,10 +174,21 @@ function App() {
         </div>
 
         <nav className={`nav ${navOpen ? 'active' : ''}`}>
-          <a href="#home" className="nav-link">Home</a>
-          <a href="#features" className="nav-link">Features</a>
-          <a href="#about" className="nav-link">About</a>
-          <a href="#contact" className="nav-link">Contact</a>
+          <a href="#home" className="nav-link">
+            Home
+          </a>
+
+          <a href="#features" className="nav-link">
+            Features
+          </a>
+
+          <a href="#about" className="nav-link">
+            About
+          </a>
+
+          <a href="#contact" className="nav-link">
+            Contact
+          </a>
         </nav>
 
         <button
@@ -192,7 +202,6 @@ function App() {
       </header>
 
       <main className="page-shell">
-
         <section className="hero" id="home">
           <h1>Welcome to Internveri</h1>
 
@@ -238,7 +247,6 @@ function App() {
             </div>
 
             <div className="login-header">
-
               <h2>
                 {isRegister
                   ? `Create ${roleLabel} Account`
@@ -250,14 +258,16 @@ function App() {
                   ? `Create your ${roleLabel.toLowerCase()} account on Internveri.`
                   : roleDescription}
               </p>
-
             </div>
 
             <form
               className="login-form"
-              onSubmit={isRegister ? handleRegister : handleLogin}
+              onSubmit={
+                isRegister
+                  ? handleRegister
+                  : handleLogin
+              }
             >
-
               <label htmlFor="email">
                 Email
               </label>
@@ -267,7 +277,9 @@ function App() {
                 type="email"
                 placeholder="you@example.com"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) =>
+                  setEmail(event.target.value)
+                }
                 required
               />
 
@@ -280,7 +292,9 @@ function App() {
                 type="password"
                 placeholder="Enter your password"
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={(event) =>
+                  setPassword(event.target.value)
+                }
                 required
               />
 
@@ -298,24 +312,20 @@ function App() {
                   New here?{' '}
 
                   <button
-                  type="button"
-                  onClick={() => {
-                  alert("Button clicked!")
-                  setIsRegister(true)
-                  setMessage("")
-                  }}
-                  style={{
-                   background: 'none',
-                   border: 'none',
-                   padding: 0,
-                   cursor: 'pointer',
-                   font: 'inherit',
-                   color: 'inherit',
-                   fontWeight: 'bold',
-                   }}
-                   >
-                   Create an account
-                 </button>
+                    type="button"
+                    onClick={openRegister}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      font: 'inherit',
+                      color: 'inherit',
+                      fontWeight: 'bold',
+                    }}
+                  >
+                    Create an account
+                  </button>
                 </p>
               ) : (
                 <p className="create-account">
@@ -344,15 +354,13 @@ function App() {
                   {message}
                 </p>
               )}
-
             </form>
 
           </div>
         </section>
-
       </main>
     </>
   )
 }
 
-export default App
+export default App  
