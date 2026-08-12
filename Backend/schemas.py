@@ -59,3 +59,59 @@ class StudentProfileUpdate(BaseModel):
 
     class Config:
             from_attributes = True
+
+
+# Saved Internship
+class SavedInternshipResponse(BaseModel):
+    id: int
+    user_id: int
+    internship_id: int
+
+    class Config:
+        from_attributes = True
+
+
+# Internship Application
+class InternshipApplicationResponse(BaseModel):
+    id: int
+    user_id: int
+    internship_id: int
+    status: str
+    applied_at: str | None = None
+
+    class Config:
+        from_attributes = True
+
+
+# Internship Progress
+class InternshipProgressResponse(BaseModel):
+    id: int
+    user_id: int
+    internship_id: int
+    progress: int
+    status: str
+
+    class Config:
+        from_attributes = True
+
+
+# Student Deadline
+class StudentDeadlineResponse(BaseModel):
+    id: int
+    user_id: int
+    internship_id: int
+    title: str
+    deadline: str
+    description: str | None = None
+
+    class Config:
+        from_attributes = True
+
+
+class StudentDashboardResponse(BaseModel):
+    user: dict
+    profile: StudentProfileResponse | None = None
+    applications: list[InternshipApplicationResponse]
+    saved_internships: list[SavedInternshipResponse]
+    deadlines: list[StudentDeadlineResponse]
+    progress: list[InternshipProgressResponse]
