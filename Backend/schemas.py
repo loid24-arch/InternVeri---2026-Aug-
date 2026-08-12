@@ -42,7 +42,7 @@ class StudentProfileResponse(BaseModel):
     linkedin: Optional[str] = None
     resume: Optional[str] = None
 
-    
+
 
 class StudentProfileUpdate(BaseModel):
     full_name: str | None = None
@@ -115,3 +115,29 @@ class StudentDashboardResponse(BaseModel):
     saved_internships: list[SavedInternshipResponse]
     deadlines: list[StudentDeadlineResponse]
     progress: list[InternshipProgressResponse]
+
+
+class TeacherProfileCreate(BaseModel):
+    user_id: int
+    full_name: Optional[str] = None
+    phone: Optional[str] = None
+    college: Optional[str] = None
+    department: Optional[str] = None
+    designation: Optional[str] = None
+    employee_id: Optional[int] = None
+    subjects: Optional[str] = None
+
+
+class TeacherProfileResponse(BaseModel):
+    id: int
+    user_id: int
+    full_name: Optional[str] = None
+    phone: Optional[str] = None
+    college: Optional[str] = None
+    department: Optional[str] = None
+    designation: Optional[str] = None
+    employee_id: Optional[int] = None
+    subjects: Optional[str] = None
+
+    class Config:
+        from_attributes = True

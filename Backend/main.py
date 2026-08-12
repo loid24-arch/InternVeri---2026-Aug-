@@ -3,19 +3,38 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
+
 from database import SessionLocal
-from models import User, StudentProfile, Internship, SavedInternship, InternshipApplication, InternshipProgress, StudentDeadline
+
+
+from models import (
+    User,
+    StudentProfile,
+    TeacherProfile,
+    InternshipRecord,
+    CertificateSubmission,
+    ProjectSubmission,
+    Internship, 
+    SavedInternship,
+    InternshipApplication,
+    InternshipProgress,
+    StudentDeadline
+)
+
 from schemas import (
     RegisterRequest,
     LoginRequest,
     StudentProfileCreate,
     StudentProfileUpdate,
     StudentProfileResponse,
+
     SavedInternshipResponse,
     InternshipApplicationResponse,
     InternshipProgressResponse,
     StudentDeadlineResponse,
-    StudentDashboardResponse
+    StudentDashboardResponse,
+    TeacherProfileCreate,
+    TeacherProfileResponse
 )
 
 
@@ -61,10 +80,10 @@ def register(
 ):
 
     # Check role
-    if data.role not in ["student", "mentor"]:
+    if data.role not in ["student", "teacher"]:
         raise HTTPException(
             status_code=400,
-            detail="Role must be student or mentor"
+            detail="Role must be student or teacher"
         )
 
     # Check existing email
@@ -145,7 +164,8 @@ def login(
     return {
         "message": "Login successful",
         "email": user.email,
-        "role": user.role
+        "role": user.role,
+        "user_id": user.id
     }
  # Create Student Profile
 @app.post(
@@ -233,7 +253,66 @@ def get_student_profile(
 
     return profile
 
-#Student Profile Update 
+# Creating a Teacher Profile
+
+@app.post(
+    "/teacher/profile",
+    response_model=TeacherProfileResponse
+)
+def create_teacher_profile(
+    data: TeacherProfileCreate,
+    db: Session = Depends(get_db)
+):
+    user = (
+        db.query(User)
+        .filter(User.id == data.user_id)
+        .first()
+    )
+
+    if user is None:
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
+
+    if user.role != "teacher":
+        raise HTTPException(
+            status_code=403,
+            detail="Only teachers can create teacher profiles"
+        )
+
+    existing_profile = (
+        db.query(TeacherProfile)
+        .filter(
+            TeacherProfile.user_id == data.user_id
+        )
+        .first()
+    )
+
+    if existing_profile:
+        raise HTTPException(
+            status_code=400,
+            detail="Teacher profile already exists"
+        )
+
+    profile = TeacherProfile(
+        user_id=data.user_id,
+        full_name=data.full_name,
+        phone=data.phone,
+        college=data.college,
+        department=data.department,
+        designation=data.designation,
+        employee_id=data.employee_id,
+        subjects=data.subjects
+    )
+
+    db.add(profile)
+    db.commit()
+    db.refresh(profile)
+
+    return profile
+
+#Student Profile Update
 
 @app.put(
     "/student/profile/{user_id}",
@@ -255,7 +334,7 @@ def update_student_profile(
         raise HTTPException(
             status_code=404,
             detail="Student profile not found"
-        
+
         )
 
 
@@ -269,6 +348,7 @@ def update_student_profile(
     profile.github = data.github
     profile.linkedin = data.linkedin
     profile.resume = data.resume
+
 
 
     db.commit()
@@ -334,6 +414,7 @@ def get_internship(
         )
 
     return internship
+
 
 # Save Internship
 @app.post("/student/saved-internships")
@@ -405,9 +486,11 @@ def save_internship(
         "internship_id": internship_id
     }
 
+
 # Get Saved Internships
-@app.get("/student/saved-internships",
-          response_model=list[SavedInternshipResponse]
+@app.get(
+    "/student/saved-internships",
+    response_model=list[SavedInternshipResponse]
 )
 def get_saved_internships(
     user_id: int,
@@ -440,6 +523,7 @@ def get_saved_internships(
 
     return saved_internships
 
+
 # Remove Saved Internship
 @app.delete("/student/saved-internships")
 def remove_saved_internship(
@@ -471,10 +555,9 @@ def remove_saved_internship(
         "internship_id": internship_id
     }
 
+
 # Apply for Internship
-@app.post("/student/applications",
-          response_model=list[InternshipApplicationResponse]
-)
+@app.post("/student/applications")
 def apply_for_internship(
     user_id: int,
     internship_id: int,
@@ -547,6 +630,7 @@ def apply_for_internship(
         "status": application.status
     }
 
+
 # Get Student Applications
 @app.get("/student/applications")
 def get_student_applications(
@@ -581,6 +665,7 @@ def get_student_applications(
     )
 
     return applications
+
 
 # Withdraw Internship Application
 @app.delete("/student/applications/{application_id}")
@@ -663,6 +748,7 @@ def get_application_status(
         "applied_at": application.applied_at
     }
 
+
 # Get Internship Progress
 @app.get("/student/internship-progress")
 def get_internship_progress(
@@ -706,9 +792,11 @@ def get_internship_progress(
 
     return progress
 
+
 # Start Internship Progress
-@app.post("/student/internship-progress",
-          response_model=InternshipProgressResponse
+@app.post(
+    "/student/internship-progress",
+    response_model=InternshipProgressResponse
 )
 def start_internship_progress(
     user_id: int,
@@ -792,6 +880,7 @@ def start_internship_progress(
 
     return progress
 
+
 # Update Internship Progress
 @app.put("/student/internship-progress")
 def update_internship_progress(
@@ -870,9 +959,11 @@ def update_internship_progress(
         "status": progress.status
     }
 
+
 # Get Student Deadlines
-@app.get("/student/deadlines",
-         response_model=list[StudentDeadlineResponse]
+@app.get(
+    "/student/deadlines",
+    response_model=list[StudentDeadlineResponse]
 )
 def get_student_deadlines(
     user_id: int,
@@ -904,6 +995,7 @@ def get_student_deadlines(
     )
 
     return deadlines
+
 
 # Create Student Deadline
 @app.post("/student/deadlines")
@@ -969,6 +1061,7 @@ def create_student_deadline(
         "description": deadline_record.description
     }
 
+
 # Delete Student Deadline
 @app.delete("/student/deadlines/{deadline_id}")
 def delete_student_deadline(
@@ -1001,8 +1094,9 @@ def delete_student_deadline(
 
 
 # Student Dashboard
-@app.get("/student/dashboard",
-         response_model=StudentDashboardResponse
+@app.get(
+    "/student/dashboard",
+    response_model=StudentDashboardResponse
 )
 def get_student_dashboard(
     user_id: int,
@@ -1075,6 +1169,7 @@ def get_student_dashboard(
         "progress": progress
     }
 
+
 # Student Profile Completion
 @app.get("/student/profile/completion/{user_id}")
 def get_profile_completion(
@@ -1144,6 +1239,7 @@ def get_profile_completion(
         "completion_percentage": percentage
     }
 
+
 # Search Internships by Company
 @app.get("/internships/search/company")
 def search_internships(
@@ -1158,6 +1254,7 @@ def search_internships(
 
     return internships
 
+
 # Search Internships by Location
 @app.get("/internships/search/location")
 def search_internships_by_location(
@@ -1171,6 +1268,7 @@ def search_internships_by_location(
     )
 
     return internships
+
 
 # Search Internships by Mode
 @app.get("/internships/search/mode")
@@ -1199,3 +1297,429 @@ def search_internships_by_mode(
     )
 
     return internships
+
+
+# ============================================================
+# TEACHER ENDPOINTS
+# ============================================================
+
+@app.get(
+    "/teacher/profile/{user_id}",
+    response_model=TeacherProfileResponse
+)
+def get_teacher_profile(
+    user_id: int,
+    db: Session = Depends(get_db)
+):
+    profile = (
+        db.query(TeacherProfile)
+        .filter(TeacherProfile.user_id == user_id)
+        .first()
+    )
+
+    if profile is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Teacher profile not found"
+        )
+
+    return profile
+
+
+@app.get("/teacher/students")
+def get_all_students(
+    db: Session = Depends(get_db)
+):
+    students = (
+        db.query(StudentProfile).all()
+    )
+
+    return {
+        "total_Students": len(students),
+        "students": students
+    }
+
+
+@app.get("/teacher/student/{user_id}")
+def get_student_by_id(
+    user_id: int,
+    db: Session = Depends(get_db)
+):
+    student = (
+        db.query(StudentProfile)
+        .filter(
+            StudentProfile.user_id == user_id
+        )
+        .first()
+    )
+
+    if student is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+
+    return student
+
+
+@app.get("/teacher/internships")
+def get_teacher_internships(
+    db: Session = Depends(get_db)
+):
+    internships = (
+        db.query(InternshipRecord).all()
+    )
+
+    return {
+        "total_internships": len(internships),
+        "internships": internships
+    }
+
+
+@app.get("/teacher/certificates")
+def get_teacher_certificates(
+    db: Session = Depends(get_db)
+):
+    certificates = (
+        db.query(CertificateSubmission).all()
+    )
+
+    return {
+        "total_certificates": len(certificates),
+        "certificates": certificates
+    }
+
+
+@app.put("/teacher/certificate/{certificate_id}")
+def update_certificate_status(
+    certificate_id: int,
+    status: str,
+    db: Session = Depends(get_db)
+):
+    certificate = (
+        db.query(CertificateSubmission)
+        .filter(
+            CertificateSubmission.id == certificate_id
+        )
+        .first()
+    )
+
+    if certificate is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Certificate not found"
+        )
+
+    if status not in ["verified", "rejected"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be verified or rejected"
+        )
+
+    certificate.status = status
+
+    db.commit()
+    db.refresh(certificate)
+
+    return {
+        "message": "Certificate status updated",
+        "certificate_id": certificate.id,
+        "status": certificate.status
+    }
+
+
+@app.get("/teacher/projects")
+def get_teacher_projects(
+    db: Session = Depends(get_db)
+):
+    projects = (
+        db.query(ProjectSubmission).all()
+    )
+
+    return {
+        "total_projects": len(projects),
+        "projects": projects
+    }
+
+
+@app.put("/teacher/project/{project_id}")
+def review_project(
+    project_id: int,
+    status: str,
+    teacher_feedback: str = "",
+    db: Session = Depends(get_db)
+):
+    project = (
+        db.query(ProjectSubmission)
+        .filter(ProjectSubmission.id == project_id)
+        .first()
+    )
+
+    if project is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Project not found"
+        )
+
+    if status not in ["approved", "rejected"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be approved or rejected"
+        )
+
+    project.status = status
+    project.teacher_feedback = teacher_feedback
+
+    db.commit()
+    db.refresh(project)
+
+    return {
+        "message": "Project review updated",
+        "project_id": project.id,
+        "status": project.status,
+        "teacher_feedback": project.teacher_feedback
+    }
+
+
+@app.get("/teacher/analytics")
+def teacher_analytics(
+    db: Session = Depends(get_db)
+):
+    total_students = (
+        db.query(StudentProfile).count()
+    )
+
+    total_internships = (
+        db.query(InternshipRecord).count()
+    )
+
+    total_certificates = (
+        db.query(CertificateSubmission).count()
+    )
+
+    total_projects = (
+        db.query(ProjectSubmission).count()
+    )
+
+    pending_certificates = (
+        db.query(CertificateSubmission)
+        .filter(
+            CertificateSubmission.status == "pending"
+        )
+        .count()
+    )
+
+    pending_projects = (
+        db.query(ProjectSubmission)
+        .filter(
+            ProjectSubmission.status == "pending"
+        )
+        .count()
+    )
+
+    return {
+        "total_students": total_students,
+        "total_internships": total_internships,
+        "total_certificates": total_certificates,
+        "total_projects": total_projects,
+        "pending_certificates": pending_certificates,
+        "pending_projects": pending_projects
+    }
+
+# Delete Student Profile
+
+# Search Internships by Mode
+
+
+
+
+@app.get("/teacher/profile/{user_id}", response_model=TeacherProfileResponse)
+def get_teacher_profile(
+    user_id: int,
+    db: Session = Depends(get_db)
+):
+    profile = (
+        db.query(TeacherProfile)
+        .filter(TeacherProfile.user_id == user_id)
+        .first()
+    )
+
+    if profile is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Teacher profile not found"
+        )
+
+    return profile
+
+
+@app.get("/teacher/students")
+def get_all_students(db: Session = Depends(get_db)):
+    students = db.query(StudentProfile).all()
+
+    return {
+        "total_Students": len(students),
+        "students": students
+    }
+
+
+@app.get("/teacher/student/{user_id}")
+def get_student_by_id(
+    user_id: int,
+    db: Session = Depends(get_db)
+):
+    student = (
+        db.query(StudentProfile)
+        .filter(StudentProfile.user_id == user_id)
+        .first()
+    )
+
+    if student is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+
+    return student
+
+
+@app.get("/teacher/internships")
+def get_teacher_internships(
+    db: Session = Depends(get_db)
+):
+    internships = db.query(InternshipRecord).all()
+
+    return {
+        "total_internships": len(internships),
+        "internships": internships
+    }
+
+
+@app.get("/teacher/certificates")
+def get_teacher_certificates(
+    db: Session = Depends(get_db)
+):
+    certificates = db.query(CertificateSubmission).all()
+
+    return {
+        "total_certificates": len(certificates),
+        "certificates": certificates
+    }
+
+
+@app.put("/teacher/certificate/{certificate_id}")
+def update_certificate_status(
+    certificate_id: int,
+    status: str,
+    db: Session = Depends(get_db)
+):
+    certificate = (
+        db.query(CertificateSubmission)
+        .filter(CertificateSubmission.id == certificate_id)
+        .first()
+    )
+
+    if certificate is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Certificate not found"
+        )
+
+    if status not in ["verified", "rejected"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be verified or rejected"
+        )
+
+    certificate.status = status
+
+    db.commit()
+    db.refresh(certificate)
+
+    return {
+        "message": "Certificate status updated",
+        "certificate_id": certificate.id,
+        "status": certificate.status
+    }
+
+
+@app.get("/teacher/projects")
+def get_teacher_projects(
+    db: Session = Depends(get_db)
+):
+    projects = db.query(ProjectSubmission).all()
+
+    return {
+        "total_projects": len(projects),
+        "projects": projects
+    }
+
+
+@app.put("/teacher/project/{project_id}")
+def review_project(
+    project_id: int,
+    status: str,
+    teacher_feedback: str = "",
+    db: Session = Depends(get_db)
+):
+    project = (
+        db.query(ProjectSubmission)
+        .filter(ProjectSubmission.id == project_id)
+        .first()
+    )
+
+    if project is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Project not found"
+        )
+
+    if status not in ["approved", "rejected"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be approved or rejected"
+        )
+
+    project.status = status
+    project.teacher_feedback = teacher_feedback
+
+    db.commit()
+    db.refresh(project)
+
+    return {
+        "message": "Project review updated",
+        "project_id": project.id,
+        "status": project.status,
+        "teacher_feedback": project.teacher_feedback
+    }
+
+
+@app.get("/teacher/analytics")
+def teacher_analytics(
+    db: Session = Depends(get_db)
+):
+    total_students = db.query(StudentProfile).count()
+    total_internships = db.query(InternshipRecord).count()
+    total_certificates = db.query(CertificateSubmission).count()
+    total_projects = db.query(ProjectSubmission).count()
+
+    pending_certificates = (
+        db.query(CertificateSubmission)
+        .filter(CertificateSubmission.status == "pending")
+        .count()
+    )
+
+    pending_projects = (
+        db.query(ProjectSubmission)
+        .filter(ProjectSubmission.status == "pending")
+        .count()
+    )
+
+    return {
+        "total_students": total_students,
+        "total_internships": total_internships,
+        "total_certificates": total_certificates,
+        "total_projects": total_projects,
+        "pending_certificates": pending_certificates,
+        "pending_projects": pending_projects
+    }

@@ -93,7 +93,10 @@ export default function StudentDashboard({ email, onLogout }) {
         <section className="dashboard-top">
           <div className="welcome-card panel">
             <div className="section-label">DASHBOARD OVERVIEW</div>
-            <h1>Welcome back, Akash</h1>
+
+
+            <h1>Welcome back, Alex.</h1>
+
             <p>
               Your readiness profile is looking strong. You have 3 new internship
               matches based on your latest Python projects.
