@@ -9,6 +9,7 @@ from schemas import (
     RegisterRequest,
     LoginRequest,
     StudentProfileCreate,
+    StudentProfileUpdate,
     StudentProfileResponse
 )
 
@@ -224,5 +225,48 @@ def get_student_profile(
             status_code=404,
             detail="Student profile not found"
         )
+
+    return profile
+
+#Student Profile Update 
+
+@app.put(
+    "/student/profile/{user_id}",
+    response_model=StudentProfileResponse
+
+)
+def update_student_profile(
+    user_id : int ,
+    data : StudentProfileUpdate,
+    db: Session = Depends(get_db)
+):
+    profile = (
+        db.query(StudentProfile)
+        .filter(StudentProfile.user_id == user_id)
+        .first()
+    )
+
+    if profile is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Student profile not found"
+        
+        )
+
+
+    profile.full_name = data.full_name
+    profile.phone = data.phone
+    profile.college = data.college
+    profile.department = data.department
+    profile.year = data.year
+    profile.cgpa = data.cgpa
+    profile.skills = data.skills
+    profile.github = data.github
+    profile.linkedin = data.linkedin
+    profile.resume = data.resume
+
+
+    db.commit()
+    db.refresh(profile)
 
     return profile
