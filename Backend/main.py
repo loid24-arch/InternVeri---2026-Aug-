@@ -17,6 +17,7 @@ from schemas import (
     RegisterRequest,
     LoginRequest,
     StudentProfileCreate,
+    StudentProfileUpdate,
     StudentProfileResponse,
     TeacherProfileCreate,
     TeacherProfileResponse
@@ -238,30 +239,48 @@ def get_student_profile(
 
     return profile
 
-#Creating a Teacher Profile#-----------------
+# Creating a Teacher Profile
 
-@app.post("/teacher/profile",response_model=TeacherProfileResponse)
-def create_teacher_profile(data: TeacherProfileCreate,
-                           db : Session = Depends(get_db)):
-    user =(
-        db.query(User).filter(User.id == data.user_id).first()
+@app.post(
+    "/teacher/profile",
+    response_model=TeacherProfileResponse
+)
+def create_teacher_profile(
+    data: TeacherProfileCreate,
+    db: Session = Depends(get_db)
+):
+    user = (
+        db.query(User)
+        .filter(User.id == data.user_id)
+        .first()
     )
 
     if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
 
     if user.role != "teacher":
-        raise HTTPException(status_code=403, detail="Only teachers can create teacher profiles")
+        raise HTTPException(
+            status_code=403,
+            detail="Only teachers can create teacher profiles"
+        )
 
     existing_profile = (
-        db.query(TeacherProfile).filter(
-            TeacherProfile.user_id == data.user_id).first()
+        db.query(TeacherProfile)
+        .filter(
+            TeacherProfile.user_id == data.user_id
+        )
+        .first()
     )
 
     if existing_profile:
-        raise HTTPException(status_code=400, detail="Teacher profile already exists")
+        raise HTTPException(
+            status_code=400,
+            detail="Teacher profile already exists"
+        )
 
-    #---->Creating profile
     profile = TeacherProfile(
         user_id=data.user_id,
         full_name=data.full_name,
@@ -270,7 +289,7 @@ def create_teacher_profile(data: TeacherProfileCreate,
         department=data.department,
         designation=data.designation,
         employee_id=data.employee_id,
-        subjects=data.subjects,
+        subjects=data.subjects
     )
 
     db.add(profile)
@@ -278,6 +297,51 @@ def create_teacher_profile(data: TeacherProfileCreate,
     db.refresh(profile)
 
     return profile
+
+#Student Profile Update
+
+@app.put(
+    "/student/profile/{user_id}",
+    response_model=StudentProfileResponse
+
+)
+def update_student_profile(
+    user_id : int ,
+    data : StudentProfileUpdate,
+    db: Session = Depends(get_db)
+):
+    profile = (
+        db.query(StudentProfile)
+        .filter(StudentProfile.user_id == user_id)
+        .first()
+    )
+
+    if profile is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Student profile not found"
+
+        )
+
+
+    profile.full_name = data.full_name
+    profile.phone = data.phone
+    profile.college = data.college
+    profile.department = data.department
+    profile.year = data.year
+    profile.cgpa = data.cgpa
+    profile.skills = data.skills
+    profile.github = data.github
+    profile.linkedin = data.linkedin
+    profile.resume = data.resume
+
+
+
+    db.commit()
+    db.refresh(profile)
+
+    return profile
+
 
 @app.get("/teacher/profile/{user_id}",response_model=TeacherProfileResponse)
 def get_teacher_profile(
