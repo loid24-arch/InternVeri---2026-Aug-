@@ -351,6 +351,41 @@ def get_teacher_certificates(
         "certificates": certificates
     }
 
+@app.put("/teacher/certificate/{certificate_id}")
+def update_certificate_status(
+    certificate_id: int,
+    status: str,
+    db: Session = Depends(get_db)
+):
+    certificate = (
+        db.query(CertificateSubmission)
+        .filter(CertificateSubmission.id == certificate_id)
+        .first()
+    )
+
+    if certificate is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Certificate not found"
+        )
+
+    if status not in ["verified", "rejected"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be verified or rejected"
+        )
+
+    certificate.status = status
+
+    db.commit()
+    db.refresh(certificate)
+
+    return {
+        "message": "Certificate status updated",
+        "certificate_id": certificate.id,
+        "status": certificate.status
+    }
+
 @app.get("/teacher/projects")
 def get_teacher_projects(
     db: Session = Depends(get_db)
@@ -362,6 +397,44 @@ def get_teacher_projects(
     return {
         "total_projects": len(projects),
         "projects": projects
+    }
+
+@app.put("/teacher/project/{project_id}")
+def review_project(
+    project_id: int,
+    status: str,
+    teacher_feedback: str = "",
+    db: Session = Depends(get_db)
+):
+    project = (
+        db.query(ProjectSubmission)
+        .filter(ProjectSubmission.id == project_id)
+        .first()
+    )
+
+    if project is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Project not found"
+        )
+
+    if status not in ["approved", "rejected"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be approved or rejected"
+        )
+
+    project.status = status
+    project.teacher_feedback = teacher_feedback
+
+    db.commit()
+    db.refresh(project)
+
+    return {
+        "message": "Project review updated",
+        "project_id": project.id,
+        "status": project.status,
+        "teacher_feedback": project.teacher_feedback
     }
 
 @app.get("/teacher/analytics")
