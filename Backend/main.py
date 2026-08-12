@@ -3,13 +3,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
+
 from database import SessionLocal
-from models import User, StudentProfile
+from models import (
+    User,
+    StudentProfile,
+    TeacherProfile,
+    InternshipRecord,
+    CertificateSubmission,
+    ProjectSubmission
+)
 from schemas import (
     RegisterRequest,
     LoginRequest,
     StudentProfileCreate,
-    StudentProfileResponse
+    StudentProfileResponse,
+    TeacherProfileCreate,
+    TeacherProfileResponse
 )
 
 
@@ -55,10 +65,10 @@ def register(
 ):
 
     # Check role
-    if data.role not in ["student", "mentor"]:
+    if data.role not in ["student", "teacher"]:
         raise HTTPException(
             status_code=400,
-            detail="Role must be student or mentor"
+            detail="Role must be student or teacher"
         )
 
     # Check existing email
@@ -139,7 +149,8 @@ def login(
     return {
         "message": "Login successful",
         "email": user.email,
-        "role": user.role
+        "role": user.role,
+        "user_id": user.id
     }
  # Create Student Profile
 @app.post(
@@ -226,3 +237,166 @@ def get_student_profile(
         )
 
     return profile
+
+#Creating a Teacher Profile#-----------------
+
+@app.post("/teacher/profile",response_model=TeacherProfileResponse)
+def create_teacher_profile(data: TeacherProfileCreate,
+                           db : Session = Depends(get_db)):
+    user =(
+        db.query(User).filter(User.id == data.user_id).first()
+    )
+
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if user.role != "teacher":
+        raise HTTPException(status_code=403, detail="Only teachers can create teacher profiles")
+
+    existing_profile = (
+        db.query(TeacherProfile).filter(
+            TeacherProfile.user_id == data.user_id).first()
+    )
+
+    if existing_profile:
+        raise HTTPException(status_code=400, detail="Teacher profile already exists")
+
+    #---->Creating profile
+    profile = TeacherProfile(
+        user_id=data.user_id,
+        full_name=data.full_name,
+        phone=data.phone,
+        college=data.college,
+        department=data.department,
+        designation=data.designation,
+        employee_id=data.employee_id,
+        subjects=data.subjects,
+    )
+
+    db.add(profile)
+    db.commit()
+    db.refresh(profile)
+
+    return profile
+
+@app.get("/teacher/profile/{user_id}",response_model=TeacherProfileResponse)
+def get_teacher_profile(
+        user_id: int,
+        db:Session =Depends(get_db)
+):
+    profile =(
+        db.query(TeacherProfile)
+        .filter(TeacherProfile.user_id == user_id)
+        .first()
+)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Teacher profile not found")
+
+    return profile
+
+
+@app.get("/teacher/students")
+def get_all_students(db: Session = Depends(get_db)):
+
+    students =(
+        db.query(StudentProfile).all()
+
+    )
+
+    return {
+        "total_Students": len(students),
+        "students" : students
+    }
+
+@app.get("/teacher/student/{user_id}")
+def get_student_by_id(
+        user_id : int,
+        db: Session =
+        Depends(get_db)
+):
+    student =(
+
+     db.query(StudentProfile).filter(
+        StudentProfile.user_id == user_id).first()
+    )
+
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    return student
+
+@app.get("/teacher/internships")
+def get_teacher_internships(
+    db: Session = Depends(get_db)
+):
+    internships = (
+        db.query(InternshipRecord).all()
+    )
+
+    return {
+        "total_internships": len(internships),
+        "internships": internships
+    }
+
+@app.get("/teacher/certificates")
+def get_teacher_certificates(
+        db: Session = Depends(get_db)
+):
+    certificates = (
+        db.query(CertificateSubmission).all()
+    )
+
+    return {
+        "total_certificates": len(certificates),
+        "certificates": certificates
+    }
+
+@app.get("/teacher/projects")
+def get_teacher_projects(
+    db: Session = Depends(get_db)
+):
+    projects = (
+        db.query(ProjectSubmission).all()
+    )
+
+    return {
+        "total_projects": len(projects),
+        "projects": projects
+    }
+
+@app.get("/teacher/analytics")
+def teacher_analytics(
+    db: Session = Depends(get_db)
+):
+    total_students = db.query(StudentProfile).count()
+
+    total_internships = db.query(InternshipRecord).count()
+
+    total_certificates = db.query(
+        CertificateSubmission
+    ).count()
+
+    total_projects = db.query(
+        ProjectSubmission
+    ).count()
+
+    pending_certificates = db.query(
+        CertificateSubmission
+    ).filter(
+        CertificateSubmission.status == "pending"
+    ).count()
+
+    pending_projects = db.query(
+        ProjectSubmission
+    ).filter(
+        ProjectSubmission.status == "pending"
+    ).count()
+
+    return {
+        "total_students": total_students,
+        "total_internships": total_internships,
+        "total_certificates": total_certificates,
+        "total_projects": total_projects,
+        "pending_certificates": pending_certificates,
+        "pending_projects": pending_projects
+    }
