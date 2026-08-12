@@ -32,3 +32,95 @@ class StudentProfile(Base):
     github = Column(String, nullable=True)
     linkedin = Column(String, nullable=True)
     resume = Column(String, nullable=True)
+
+class TeacherProfile(Base):
+    __tablename__ = "teacher_profiles"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(
+        Integer, )
+    full_name = Column(String, nullable=True)
+    phone = Column(String, nullable=True)
+    college = Column(String, nullable=True)
+    department = Column(String, nullable=True)
+    designation = Column(String, nullable=True)
+    employee_id =Column(Integer, nullable=True)
+    subjects = Column(String, nullable=True)
+
+class InternshipRecord(Base):
+    __tablename__ = "internship_records"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True,
+        autoincrement=True
+    )
+
+    student_id = Column(Integer, nullable=False)
+
+    company = Column(String, nullable=True)
+    role = Column(String, nullable=True)
+    domain = Column(String, nullable=True)
+    start_date = Column(String, nullable=True)
+    end_date = Column(String, nullable=True)
+    duration = Column(String, nullable=True)
+    mode = Column(String, nullable=True)
+    status = Column(String, nullable=True)
+    stipend = Column(String, nullable=True)
+    supervisor_name = Column(String, nullable=True)
+    supervisor_feedback = Column(String, nullable=True)
+
+
+class CertificateSubmission(Base):
+    __tablename__ = "certificate_submissions"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True,
+        autoincrement=True
+    )
+
+    student_id = Column(Integer, nullable=False)
+    internship_id = Column(Integer, nullable=True)
+
+    certificate_url = Column(String, nullable=True)
+    submitted_at = Column(String, nullable=True)
+
+    status = Column(
+        String,
+        nullable=False,
+        default="pending"
+    )
+
+
+class ProjectSubmission(Base):
+    __tablename__ = "project_submissions"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True,
+        autoincrement=True
+    )
+
+    student_id = Column(Integer, nullable=False)
+    internship_id = Column(Integer, nullable=True)
+
+    title = Column(String, nullable=False)
+    description = Column(String, nullable=True)
+
+    github_url = Column(String, nullable=True)
+    project_url = Column(String, nullable=True)
+    report_url = Column(String, nullable=True)
+
+    submitted_at = Column(String, nullable=True)
+
+    status = Column(
+        String,
+        nullable=False,
+        default="pending"
+    )
+
+    teacher_feedback = Column(String, nullable=True)
