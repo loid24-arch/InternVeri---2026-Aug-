@@ -4,11 +4,12 @@ import MentorDashboard from './pages/MentorDashboard.jsx'
 
 function App() {
   const [navOpen, setNavOpen] = useState(false)
-  const [role, setRole] = useState('student')
+  // Temporarily default to mentor logged in for UI verification
+  const [role, setRole] = useState('mentor')
   const [isRegister, setIsRegister] = useState(false)
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const [isLoggedIn, setIsLoggedIn] = useState(true)
 
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState('mentor@example.com')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
 
