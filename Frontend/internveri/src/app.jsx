@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import StudentDashboard from './pages/StudentDashboard.jsx'
 import MentorDashboard from './pages/MentorDashboard.jsx'
+import CompanyDashboard from './pages/CompanyDashboard.jsx'
+import TraningPlacementDashboard from './pages/Traning&PlacementDashboard.jsx'
 
 function App() {
   const [navOpen, setNavOpen] = useState(false)
-  // Temporarily default to mentor logged in for UI verification
-  const [role, setRole] = useState('mentor')
+  const [role, setRole] = useState('company')
   const [isRegister, setIsRegister] = useState(false)
   const [isLoggedIn, setIsLoggedIn] = useState(true)
 
@@ -17,12 +18,23 @@ function App() {
     setNavOpen((value) => !value)
   }
 
-  const roleLabel = role === 'student' ? 'Student' : 'Mentor'
+  const roleLabel =
+    role === 'student'
+      ? 'Student'
+      : role === 'company'
+        ? 'Company'
+        : role === 'training'
+          ? 'Training & Placement'
+          : 'Mentor'
 
   const roleDescription =
     role === 'student'
       ? 'Sign in to manage applications, deadlines, and internship progress.'
-      : 'Sign in to review assignments, mentor students, and track internship activities.'
+      : role === 'company'
+        ? 'Sign in to manage internships, applications, and candidate reviews.'
+        : role === 'training'
+          ? 'Sign in to verify internships, companies, students, and project submissions.'
+          : 'Sign in to review assignments, mentor students, and track internship activities.'
 
   const handleLogin = async (event) => {
     event.preventDefault()
@@ -162,6 +174,24 @@ function App() {
     )
   }
 
+  if (isLoggedIn && role === 'company') {
+    return (
+      <CompanyDashboard
+        email={email}
+        onLogout={handleLogout}
+      />
+    )
+  }
+
+  if (isLoggedIn && role === 'training') {
+    return (
+      <TraningPlacementDashboard
+        email={email}
+        onLogout={handleLogout}
+      />
+    )
+  }
+
   return (
     <>
       <header className="navbar">
@@ -234,6 +264,26 @@ function App() {
                 onClick={() => setRole('student')}
               >
                 Student
+              </button>
+
+              <button
+                type="button"
+                className={`role-button ${
+                  role === 'company' ? 'active' : ''
+                }`}
+                onClick={() => setRole('company')}
+              >
+                Company
+              </button>
+
+              <button
+                type="button"
+                className={`role-button ${
+                  role === 'training' ? 'active' : ''
+                }`}
+                onClick={() => setRole('training')}
+              >
+                Training
               </button>
 
               <button
