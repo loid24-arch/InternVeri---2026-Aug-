@@ -141,3 +141,53 @@ class TeacherProfileResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+class CompanyProfileCreate(BaseModel):
+    user_id: int
+    company_name: str
+    company_email: str
+    phone: str
+    website: str
+    industry: str
+    location: str
+    description: str
+
+
+class CompanyProfileResponse(BaseModel):
+    id: int
+    user_id: int
+    company_name: str
+    company_email: str
+    phone: str
+    website: str
+    industry: str
+    location: str
+    description: str
+
+    class Config:
+        from_attributes = True
+
+class InternshipCreate(BaseModel):
+
+    company_id: int
+
+    title: str
+    description: Optional[str] = None
+
+    location: Optional[str] = None
+    mode: Optional[str] = None
+    duration: Optional[str] = None
+    stipend: Optional[str] = None
+
+    skills_required: Optional[str] = None
+    deadline: Optional[str] = None
+
+class InternshipUpdate(BaseModel):
+    title: str
+    description: str
+    location: str
+    mode: str
+    duration: str
+    stipend: str
+    skills_required: str
+    deadline: str

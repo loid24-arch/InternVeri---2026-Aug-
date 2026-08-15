@@ -11,6 +11,7 @@ from models import (
     User,
     StudentProfile,
     TeacherProfile,
+    CompanyProfile,
     InternshipRecord,
     CertificateSubmission,
     ProjectSubmission,
@@ -27,14 +28,22 @@ from schemas import (
     StudentProfileCreate,
     StudentProfileUpdate,
     StudentProfileResponse,
-
     SavedInternshipResponse,
+
+    InternshipCreate,
     InternshipApplicationResponse,
     InternshipProgressResponse,
+
     StudentDeadlineResponse,
     StudentDashboardResponse,
+
     TeacherProfileCreate,
-    TeacherProfileResponse
+    TeacherProfileResponse,
+
+    CompanyProfileCreate,
+    CompanyProfileResponse,
+
+    InternshipUpdate
 )
 
 
@@ -80,10 +89,10 @@ def register(
 ):
 
     # Check role
-    if data.role not in ["student", "teacher"]:
+    if data.role not in ["student", "teacher","company"]:
         raise HTTPException(
             status_code=400,
-            detail="Role must be student or teacher"
+            detail="Role must be student,teacher or company"
         )
 
     # Check existing email
@@ -122,6 +131,7 @@ def register(
 
     return {
         "message": "User registered successfully",
+        "user_id": user.id,
         "email": user.email,
         "role": user.role
     }
@@ -390,7 +400,8 @@ def delete_student_profile(
 def get_internships(
     db: Session = Depends(get_db)
 ):
-    internships = db.query(Internship).all()
+    internships = (db.query(Internship).filter(
+        Internship.status == "approved").all())
 
     return internships
 
@@ -403,7 +414,10 @@ def get_internship(
 ):
     internship = (
         db.query(Internship)
-        .filter(Internship.id == internship_id)
+        .filter(
+            Internship.id == internship_id,
+            Internship.status == "approved"
+        )
         .first()
     )
 
@@ -744,8 +758,7 @@ def get_application_status(
         "application_id": application.id,
         "user_id": application.user_id,
         "internship_id": application.internship_id,
-        "status": application.status,
-        "applied_at": application.applied_at
+        "status": application.status
     }
 
 
@@ -1722,4 +1735,728 @@ def teacher_analytics(
         "total_projects": total_projects,
         "pending_certificates": pending_certificates,
         "pending_projects": pending_projects
+    }
+
+@app.post("/company/profile",response_model=CompanyProfileCreate)
+def create_company(
+        data: CompanyProfileCreate,
+        db: Session = Depends(get_db)
+):
+
+    user = (
+        db.query(User).filter
+        (User.id == data.user_id)
+        .first()
+    )
+
+    if user is None:
+        raise HTTPException(status_code=404,detail="User not found")
+
+
+    if user.role != "company":
+        raise HTTPException(status_code=403,detail="Only companies can create profiles")
+
+    existing_profile = (
+        db.query(CompanyProfile).filter(
+            CompanyProfile.user_id == data.user_id
+        )
+        .first()
+    )
+
+    if existing_profile:
+        raise HTTPException(
+            status_code=400,
+            detail="Company profile already exists"
+        )
+
+        # Create profile
+    profile = CompanyProfile(
+        user_id=data.user_id,
+        company_name=data.company_name,
+        company_email=data.company_email,
+        phone=data.phone,
+        website=data.website,
+        industry=data.industry,
+        location=data.location,
+        description=data.description
+    )
+
+    db.add(profile)
+    db.commit()
+    db.refresh(profile)
+
+    return profile
+
+@app.get("/company/internships")
+def get_company_internships(
+    company_id: int,
+    db: Session = Depends(get_db)
+):
+    company = (
+        db.query(CompanyProfile)
+        .filter(CompanyProfile.id == company_id)
+        .first()
+    )
+
+    if company is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Company profile not found"
+        )
+
+    internships = (
+        db.query(Internship)
+        .filter(Internship.company_id == company_id)
+        .all()
+    )
+
+    return internships
+
+@app.get("/tp/internships/pending")
+def get_pending_internships(
+    db: Session = Depends(get_db)
+):
+    internships = (
+        db.query(Internship)
+        .filter(
+            Internship.status == "pending"
+        )
+        .all()
+    )
+
+    return {
+        "total": len(internships),
+        "internships": internships
+    }
+
+@app.put("/tp/internships/{internship_id}/verify")
+def verify_internship(
+    internship_id: int,
+    status: str,
+    db: Session = Depends(get_db)
+):
+    internship = (
+        db.query(Internship)
+        .filter(Internship.id == internship_id)
+        .first()
+    )
+
+    if internship is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Internship not found"
+        )
+
+    if internship.status != "pending":
+        raise HTTPException(
+            status_code=400,
+            detail="This internship has already been reviewed"
+        )
+
+    allowed_statuses = ["approved", "rejected"]
+
+    if status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be approved or rejected"
+        )
+
+    internship.status = status
+
+    db.commit()
+    db.refresh(internship)
+
+    return {
+        "message": f"Internship {status} successfully",
+        "internship_id": internship.id,
+        "status": internship.status
+    }
+
+# Get internships posted by a company
+@app.get("/company/internships")
+def get_company_internships(
+    company_id: int,
+    db: Session = Depends(get_db)
+):
+    # Check company profile exists
+    company = (
+        db.query(CompanyProfile)
+        .filter(CompanyProfile.user_id == company_id)
+        .first()
+    )
+
+    if company is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Company profile not found"
+        )
+
+    internships = (
+        db.query(Internship)
+        .filter(Internship.user_id == company_id)
+        .all()
+    )
+
+    return internships
+
+@app.post("/company/internships")
+def create_company_internship(
+    data: InternshipCreate,
+    db: Session = Depends(get_db)
+):
+    # Check company profile exists
+    company = (
+        db.query(CompanyProfile)
+        .filter(
+            CompanyProfile.id == data.company_id
+        )
+        .first()
+    )
+
+    if company is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Company profile not found"
+        )
+
+    internship = Internship(
+        company_id=data.company_id,
+        company=company.company_name,
+        title=data.title,
+        description=data.description,
+        location=data.location,
+        mode=data.mode,
+        duration=data.duration,
+        stipend=data.stipend,
+        skills_required=data.skills_required,
+        deadline=data.deadline,
+        status="pending"
+    )
+
+    db.add(internship)
+    db.commit()
+    db.refresh(internship)
+
+    return internship
+
+@app.put("/company/internships/{internship_id}")
+def update_company_internship(
+    internship_id: int,
+    company_id: int,
+    data: InternshipUpdate,
+    db: Session = Depends(get_db)
+):
+    # Check company exists
+    company = (
+        db.query(CompanyProfile)
+        .filter(CompanyProfile.id == company_id)
+        .first()
+    )
+
+    if company is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Company profile not found"
+        )
+
+    # Find internship
+    internship = (
+        db.query(Internship)
+        .filter(Internship.id == internship_id)
+        .first()
+    )
+
+    if internship is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Internship not found"
+        )
+
+    # Check ownership
+    if internship.company_id != company_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot update another company's internship"
+        )
+
+    # Update fields
+    internship.title = data.title
+    internship.description = data.description
+    internship.location = data.location
+    internship.mode = data.mode
+    internship.duration = data.duration
+    internship.stipend = data.stipend
+    internship.skills_required = data.skills_required
+    internship.deadline = data.deadline
+
+    # If edited, send it back for verification
+    internship.status = "pending"
+
+    db.commit()
+    db.refresh(internship)
+
+    return internship
+
+@app.delete("/company/internships/{internship_id}")
+def delete_company_internship(
+    internship_id: int,
+    company_id: int,
+    db: Session = Depends(get_db)
+):
+    # Check if company exists
+    company = (
+        db.query(CompanyProfile)
+        .filter(CompanyProfile.id == company_id)
+        .first()
+    )
+
+    if company is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Company profile not found"
+        )
+
+    # Check if internship exists
+    internship = (
+        db.query(Internship)
+        .filter(Internship.id == internship_id)
+        .first()
+    )
+
+    if internship is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Internship not found"
+        )
+
+    # Check ownership
+    if internship.company_id != company_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not allowed to delete this internship"
+        )
+
+    # Delete internship
+    db.delete(internship)
+    db.commit()
+
+    return {
+        "message": "Internship deleted successfully",
+        "internship_id": internship_id
+    }
+@app.get("/company/internships/{internship_id}/applications")
+def get_internship_applications(
+    internship_id: int,
+    company_id: int,
+    db: Session = Depends(get_db)
+):
+    # Check company exists
+    company = (
+        db.query(CompanyProfile)
+        .filter(CompanyProfile.id == company_id)
+        .first()
+    )
+
+    if company is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Company profile not found"
+        )
+
+    # Check internship exists and belongs to company
+    internship = (
+        db.query(Internship)
+        .filter(
+            Internship.id == internship_id,
+            Internship.company_id == company_id
+        )
+        .first()
+    )
+
+    if internship is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Internship not found or does not belong to this company"
+        )
+
+    # Get applications
+    applications = (
+        db.query(InternshipApplication)
+        .filter(
+            InternshipApplication.internship_id == internship_id
+        )
+        .all()
+    )
+
+    return applications
+
+@app.put("/company/applications/{application_id}")
+def update_application_status(
+    application_id: int,
+    company_id: int,
+    status: str,
+    db: Session = Depends(get_db)
+):
+    # Check company exists
+    company = (
+        db.query(CompanyProfile)
+        .filter(CompanyProfile.id == company_id)
+        .first()
+    )
+
+    if company is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Company profile not found"
+        )
+
+    # Find application
+    application = (
+        db.query(InternshipApplication)
+        .filter(
+            InternshipApplication.id == application_id
+        )
+        .first()
+    )
+
+    if application is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Application not found"
+        )
+
+    # Find internship
+    internship = (
+        db.query(Internship)
+        .filter(
+            Internship.id == application.internship_id
+        )
+        .first()
+    )
+
+    if internship is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Internship not found"
+        )
+
+    # Verify internship belongs to company
+    if internship.company_id != company_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not allowed to manage this application"
+        )
+
+    # Validate status
+    allowed_statuses = [
+        "accepted",
+        "rejected"
+    ]
+
+    if status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be accepted or rejected"
+        )
+
+    application.status = status
+
+    db.commit()
+    db.refresh(application)
+
+    return {
+        "message": f"Application {status} successfully",
+        "application_id": application.id,
+        "status": application.status
+    }
+
+@app.get("/company/projects")
+def get_company_projects(
+    company_id: int,
+    db: Session = Depends(get_db)
+):
+    # Check company exists
+    company = (
+        db.query(CompanyProfile)
+        .filter(CompanyProfile.id == company_id)
+        .first()
+    )
+
+    if company is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Company profile not found"
+        )
+
+    # Get internships belonging to this company
+    internships = (
+        db.query(Internship)
+        .filter(Internship.company_id == company_id)
+        .all()
+    )
+
+    internship_ids = [
+        internship.id
+        for internship in internships
+    ]
+
+    # Get projects submitted for those internships
+    projects = (
+        db.query(ProjectSubmission)
+        .filter(
+            ProjectSubmission.internship_id.in_(internship_ids)
+        )
+        .all()
+    )
+
+    return projects
+
+@app.put("/company/projects/{project_id}")
+def review_company_project(
+    project_id: int,
+    company_id: int,
+    status: str,
+    db: Session = Depends(get_db)
+):
+    # Check company exists
+    company = (
+        db.query(CompanyProfile)
+        .filter(CompanyProfile.id == company_id)
+        .first()
+    )
+
+    if company is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Company profile not found"
+        )
+
+    # Find project
+    project = (
+        db.query(ProjectSubmission)
+        .filter(ProjectSubmission.id == project_id)
+        .first()
+    )
+
+    if project is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Project submission not found"
+        )
+
+    # Find the internship linked to the project
+    internship = (
+        db.query(Internship)
+        .filter(Internship.id == project.internship_id)
+        .first()
+    )
+
+    if internship is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Internship not found"
+        )
+
+    # Verify this internship belongs to the company
+    if internship.company_id != company_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not allowed to review this project"
+        )
+
+    # Validate status
+    allowed_statuses = [
+        "approved",
+        "rejected"
+    ]
+
+    if status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be approved or rejected"
+        )
+
+    project.status = status
+
+    db.commit()
+    db.refresh(project)
+
+    return {
+        "message": f"Project {status} successfully",
+        "project_id": project.id,
+        "status": project.status
+    }
+
+@app.get("/tnp/internships/pending")
+def get_pending_internships(
+    db: Session = Depends(get_db)
+):
+    internships = (
+        db.query(Internship)
+        .filter(Internship.status == "pending")
+        .all()
+    )
+
+    return internships
+
+@app.put("/tnp/internships/{internship_id}/reject")
+def reject_internship(
+    internship_id: int,
+    db: Session = Depends(get_db)
+):
+    internship = (
+        db.query(Internship)
+        .filter(Internship.id == internship_id)
+        .first()
+    )
+
+    if internship is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Internship not found"
+        )
+
+    internship.status = "rejected"
+
+    db.commit()
+    db.refresh(internship)
+
+    return {
+        "message": "Internship rejected successfully",
+        "internship_id": internship.id,
+        "status": internship.status
+    }
+
+@app.get("/tnp/dashboard")
+def get_tnp_dashboard(
+    db: Session = Depends(get_db)
+):
+    total_internships = db.query(Internship).count()
+
+    pending_internships = (
+        db.query(Internship)
+        .filter(Internship.status == "pending")
+        .count()
+    )
+
+    approved_internships = (
+        db.query(Internship)
+        .filter(Internship.status == "approved")
+        .count()
+    )
+
+    rejected_internships = (
+        db.query(Internship)
+        .filter(Internship.status == "rejected")
+        .count()
+    )
+
+    total_students = (
+        db.query(User)
+        .filter(User.role == "student")
+        .count()
+    )
+
+    total_companies = (
+        db.query(User)
+        .filter(User.role == "company")
+        .count()
+    )
+
+    total_applications = (
+        db.query(InternshipApplication)
+        .count()
+    )
+
+    return {
+        "total_internships": total_internships,
+        "pending_internships": pending_internships,
+        "approved_internships": approved_internships,
+        "rejected_internships": rejected_internships,
+        "total_students": total_students,
+        "total_companies": total_companies,
+        "total_applications": total_applications
+    }
+
+@app.get("/tnp/companies")
+def get_all_companies(
+    db: Session = Depends(get_db)
+):
+    companies = (
+        db.query(CompanyProfile)
+        .all()
+    )
+
+    return companies
+
+@app.get("/tnp/students")
+def get_all_tnp_students(
+    db: Session = Depends(get_db)
+):
+    students = (
+        db.query(StudentProfile)
+        .all()
+    )
+
+    return students
+
+@app.get("/tnp/applications")
+def get_all_applications(
+    db: Session = Depends(get_db)
+):
+    applications = (
+        db.query(InternshipApplication)
+        .all()
+    )
+
+    return applications
+
+@app.get("/tnp/projects")
+def get_all_projects(
+    db: Session = Depends(get_db)
+):
+    projects = (
+        db.query(ProjectSubmission)
+        .all()
+    )
+
+    return projects
+
+@app.get("/tnp/internships")
+def get_all_tnp_internships(
+    db: Session = Depends(get_db)
+):
+    internships = (
+        db.query(Internship)
+        .all()
+    )
+
+    return internships
+
+@app.put("/tnp/internships/{internship_id}/approve")
+def approve_internship(
+    internship_id: int,
+    db: Session = Depends(get_db)
+):
+    internship = (
+        db.query(Internship)
+        .filter(Internship.id == internship_id)
+        .first()
+    )
+
+    if internship is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Internship not found"
+        )
+
+    internship.status = "approved"
+
+    db.commit()
+    db.refresh(internship)
+
+    return {
+        "message": "Internship approved successfully",
+        "internship_id": internship.id,
+        "status": internship.status
     }

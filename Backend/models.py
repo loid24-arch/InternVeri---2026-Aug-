@@ -38,16 +38,25 @@ class Internship(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
+    company_id = Column(Integer, nullable=False)
+
     company = Column(String, nullable=False)
     title = Column(String, nullable=False)
     description = Column(String, nullable=True)
+
     location = Column(String, nullable=True)
     mode = Column(String, nullable=True)
     duration = Column(String, nullable=True)
     stipend = Column(String, nullable=True)
+
     skills_required = Column(String, nullable=True)
     deadline = Column(String, nullable=True)
 
+    status = Column(
+        String,
+        nullable=False,
+        default="pending"
+    )
 
 class SavedInternship(Base):
     __tablename__ = "saved_internships"
@@ -65,7 +74,11 @@ class InternshipApplication(Base):
 
     user_id = Column(Integer, nullable=False)
     internship_id = Column(Integer, nullable=False)
-
+    status = Column(
+        String,
+        nullable=False,
+        default="pending"
+    )
 
 class TeacherProfile(Base):
     __tablename__ = "teacher_profiles"
@@ -187,67 +200,24 @@ class ProjectSubmission(Base):
         default="pending"
     )
 
-    teacher_feedback = Column(String, nullable=True)
-    default="applied"
-    
+class CompanyProfile(Base):
 
-    applied_at = Column(
-        String,
-        nullable=True
-    )
+    __tablename__ = "company_profiles"
 
-
-class InternshipProgress(Base):
-    __tablename__ = "internship_progress"
-
-    id = Column(Integer, primary_key=True, index=True)
-
-    user_id = Column(Integer, nullable=False)
-    internship_id = Column(Integer, nullable=False)
-
-    progress = Column(Integer, nullable=False, default=0)
-    status = Column(String, nullable=False, default="not_started")
-
-
-class StudentDeadline(Base):
-    __tablename__ = "student_deadlines"
-
-    id = Column(Integer, primary_key=True, index=True)
-
-    user_id = Column(Integer, nullable=False)
-    internship_id = Column(Integer, nullable=False)
-
-    title = Column(String, nullable=False)
-    deadline = Column(String, nullable=False)
-    description = Column(String, nullable=True)
-
-
-class ProjectSubmission(Base):
-    __tablename__ = "project_submissions"
-
-    id = Column(
+    id =Column(
         Integer,
         primary_key=True,
         index=True,
         autoincrement=True
     )
 
-    student_id = Column(Integer, nullable=False)
-    internship_id = Column(Integer, nullable=True)
+    user_id = Column(Integer, nullable=False, unique=True)
 
-    title = Column(String, nullable=False)
+    company_name = Column(String, nullable=False)
+    company_email = Column(String, nullable=False, unique=True)
+    phone = Column(String, nullable=False)
+
+    website = Column(String, nullable=True)
+    industry = Column(String, nullable=True)
+    location = Column(String, nullable=True)
     description = Column(String, nullable=True)
-
-    github_url = Column(String, nullable=True)
-    project_url = Column(String, nullable=True)
-    report_url = Column(String, nullable=True)
-
-    submitted_at = Column(String, nullable=True)
-
-    status = Column(
-        String,
-        nullable=False,
-        default="pending"
-    )
-
-    teacher_feedback = Column(String, nullable=True)
